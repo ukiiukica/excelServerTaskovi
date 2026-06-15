@@ -1,40 +1,40 @@
-22:20:05.549 | Thread 5 | KES HIT ZA primer1
-22:20:05.550 | Thread 3 | GENERISANJE I UPIS U KES ZA primer1
-22:20:05.550 | Thread 6 | KES HIT ZA primer1
-22:20:05.550 | Thread 7 | KES HIT ZA primer1
-22:20:05.551 | Thread 3 |  DOBIJA primer1.csv ZA 489 ms
-22:20:05.551 | Thread 5 |  DOBIJA primer1.csv ZA 349 ms
-22:20:05.551 | Thread 7 |  DOBIJA primer1.csv ZA 68 ms
-22:20:05.552 | Thread 6 |  DOBIJA primer1.csv ZA 204 ms
-22:20:05.624 | Thread 4 | KES HIT ZA primer1
-22:20:05.624 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
-22:20:05.766 | Thread 3 | KES HIT ZA primer1
-22:20:05.766 | Thread 3 |  DOBIJA primer1.csv ZA 0 ms
-22:20:05.890 | Thread 5 | KES HIT ZA primer1
-22:20:05.891 | Thread 5 |  DOBIJA primer1.csv ZA 0 ms
-22:20:06.039 | Thread 7 | KES HIT ZA primer1
-22:20:06.040 | Thread 7 |  DOBIJA primer1.csv ZA 0 ms
-22:20:06.189 | Thread 6 | OBNAVLJANJE KESA ZA primer1
-22:20:06.189 | Thread 6 |  DOBIJA primer1.csv ZA 3 ms
-22:20:06.310 | Thread 4 | KES HIT ZA primer1
-22:20:06.311 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
-22:20:06.456 | Thread 3 | KES HIT ZA primer1
-22:20:06.456 | Thread 3 |  DOBIJA primer1.csv ZA 0 ms
-22:20:06.588 | Thread 5 | KES HIT ZA primer1
-22:20:06.588 | Thread 5 |  DOBIJA primer1.csv ZA 0 ms
-22:20:06.727 | Thread 7 | OBNAVLJANJE KESA ZA primer1
-22:20:06.728 | Thread 7 |  DOBIJA primer1.csv ZA 3 ms
-22:20:06.860 | Thread 6 | KES HIT ZA primer1
-22:20:06.860 | Thread 6 |  DOBIJA primer1.csv ZA 0 ms
-22:20:06.985 | Thread 4 | KES HIT ZA primer1
-22:20:06.986 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
-22:20:07.131 | Thread 3 | KES HIT ZA primer1
-22:20:07.131 | Thread 3 |  DOBIJA primer1.csv ZA 0 ms
-22:20:07.269 | Thread 5 | OBNAVLJANJE KESA ZA primer1
-22:20:07.270 | Thread 5 |  DOBIJA primer1.csv ZA 3 ms
-22:20:07.429 | Thread 7 | KES HIT ZA primer1
-22:20:07.429 | Thread 7 |  DOBIJA primer1.csv ZA 0 ms
-22:20:07.533 | Thread 6 | KES HIT ZA primer1
-22:20:07.533 | Thread 6 |  DOBIJA primer1.csv ZA 0 ms
-22:20:07.664 | Thread 4 | KES HIT ZA primer1
-22:20:07.664 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
+23:09:27.770 | Thread 3 | GENERISANJE I UPIS U KES ZA primer1
+23:09:27.771 | Thread 7 | KES HIT ZA primer1
+23:09:27.771 | Thread 9 | KES HIT ZA primer1
+23:09:27.771 | Thread 4 | KES HIT ZA primer1
+23:09:27.771 | Thread 3 |  DOBIJA primer1.csv ZA 473 ms
+23:09:27.771 | Thread 9 |  DOBIJA primer1.csv ZA 194 ms
+23:09:27.773 | Thread 7 |  DOBIJA primer1.csv ZA 319 ms
+23:09:27.773 | Thread 4 |  DOBIJA primer1.csv ZA 64 ms
+23:09:27.843 | Thread 6 | KES HIT ZA primer1
+23:09:27.843 | Thread 6 |  DOBIJA primer1.csv ZA 0 ms
+23:09:28.044 | Thread 3 | KES HIT ZA primer1
+23:09:28.044 | Thread 3 |  DOBIJA primer1.csv ZA 0 ms
+23:09:28.167 | Thread 9 | KES HIT ZA primer1
+23:09:28.167 | Thread 9 |  DOBIJA primer1.csv ZA 0 ms
+23:09:28.306 | Thread 7 | OBNAVLJANJE KESA ZA primer1
+23:09:28.306 | Thread 7 |  DOBIJA primer1.csv ZA 2 ms
+23:09:28.429 | Thread 4 | KES HIT ZA primer1
+23:09:28.429 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
+23:09:28.564 | Thread 6 | KES HIT ZA primer1
+23:09:28.564 | Thread 6 |  DOBIJA primer1.csv ZA 0 ms
+23:09:28.742 | Thread 3 | KES HIT ZA primer1
+23:09:28.742 | Thread 3 |  DOBIJA primer1.csv ZA 0 ms
+23:09:28.885 | Thread 9 | OBNAVLJANJE KESA ZA primer1
+23:09:28.902 | Thread 9 |  DOBIJA primer1.csv ZA 25 ms
+23:09:29.017 | Thread 7 | KES HIT ZA primer1
+23:09:29.017 | Thread 7 |  DOBIJA primer1.csv ZA 0 ms
+23:09:29.139 | Thread 4 | KES HIT ZA primer1
+23:09:29.139 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
+23:09:29.262 | Thread 6 | KES HIT ZA primer1
+23:09:29.262 | Thread 6 |  DOBIJA primer1.csv ZA 0 ms
+23:09:29.392 | Thread 3 | OBNAVLJANJE KESA ZA primer1
+23:09:29.392 | Thread 3 |  DOBIJA primer1.csv ZA 3 ms
+23:09:29.524 | Thread 9 | KES HIT ZA primer1
+23:09:29.525 | Thread 9 |  DOBIJA primer1.csv ZA 0 ms
+23:09:29.656 | Thread 7 | KES HIT ZA primer1
+23:09:29.656 | Thread 7 |  DOBIJA primer1.csv ZA 0 ms
+23:09:29.787 | Thread 4 | KES HIT ZA primer1
+23:09:29.787 | Thread 4 |  DOBIJA primer1.csv ZA 0 ms
+23:09:29.909 | Thread 6 | OBNAVLJANJE KESA ZA primer1
+23:09:29.909 | Thread 6 |  DOBIJA primer1.csv ZA 2 ms

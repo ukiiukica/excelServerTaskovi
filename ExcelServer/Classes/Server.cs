@@ -1,62 +1,92 @@
-﻿using NPOI.XSSF.UserModel;
+﻿using ExcelServer.Classes;
+using NPOI.XSSF.UserModel;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace ExcelServer.Classes
 {
     public class Server
     {
-        private HttpListener listener;
-        private static Queue<HttpListenerContext> queue = new Queue<HttpListenerContext>();
-        private static object queuelock = new object();
-        private Dictionary<string, KesInstanca> kes = new Dictionary<string, KesInstanca>();
-        private static readonly object kesLock = new object();
-        private static readonly object logLock = new object();
-        private static readonly object genLock = new object();
-        private int aktivneNiti = 0;
-        private static readonly object obradaLock = new object();
+        private static HttpListener listener;
+        private static int maxNiti = 5;
         private bool shutdown = false;
-        private int maxQueueCount = 5;
-        public Server()
+        //nit koja cisti kes
+        public async Task Pokreni()
         {
             listener = new HttpListener();
             listener.Prefixes.Add("http://localhost:5050/");
-        }
-        public void Pokreni()
-        {
             listener.Start();
 
-            for (int i = 0; i < 5; i++)
-                ThreadPool.QueueUserWorkItem(Obrada);
+            //new Thread(GracefulShutdown).Start();
+            //thread za kes cleanup
+            //ispraviti graceful shutdown
 
-            new Thread(GracefulShutdown).Start();
-
+            int broj_aktivnih_niti = 0; //ovo da se napravi lock
             while (!shutdown)
             {
                 try
                 {
-                    HttpListenerContext context = listener.GetContext();
-                    lock (queuelock)
+                    HttpListenerContext zahtev = null;
+                    string csvFajl = null;
+                    zahtev = await listener.GetContextAsync();
+                    //da li ovde treba catch promenljiva za broj_aktivnih_niti?
+                    Uri uri = zahtev.Request.Url;
+                    csvFajl = uri.AbsolutePath;
+                    if (!csvFajl.EndsWith(".csv"))
                     {
-                        if (queue.Count +  aktivneNiti <= maxQueueCount)
+                        if (csvFajl.EndsWith(".ico"))
+                            continue;
+                        PogresanZahtev(zahtev, "URL ne sadrzi .csv fajl");
+                    }
+                    else
+                    {
+                        if (broj_aktivnih_niti <= maxNiti)
                         {
-                            queue.Enqueue(context);
-                            Monitor.Pulse(queuelock);
+                            broj_aktivnih_niti++;
+
+                            csvFajl = csvFajl.Remove(0, 1);
+
+                            _=Task.Run(() => { return csvConverter.PronadjiCSV(csvFajl); })
+                            .ContinueWith(odgovor =>
+                            {
+                                try
+                                {
+                                    if (odgovor.IsFaulted)
+                                    {
+                                        if (odgovor.Exception?.InnerException is FileNotFoundException)
+                                        {
+                                            PogresanZahtev(zahtev, $"Ne postoji fajl {csvFajl} na serveru.");
+                                        }
+                                        return;
+                                    }
+
+                                    Odgovori(zahtev, csvFajl, odgovor.Result);
+                                }
+                                finally
+                                {
+                                    broj_aktivnih_niti--;
+                                }
+                            });
+
                         }
+
                         else
                         {
-                            ServerPreopterecen(context);
+                            ServerPreopterecen(zahtev);
                         }
                     }
                 }
-                catch(HttpListenerException e)
+                catch (HttpListenerException e)
                 {
                     if (shutdown)
                         break;
-                    throw;
+                    Console.WriteLine(e.Message);
+                    break;
                 }
                 catch (Exception e)
                 {
@@ -65,235 +95,81 @@ namespace ExcelServer.Classes
                 }
             }
         }
-        private void Obrada(object state)
+        private static Task OdbaciFavicon(HttpListenerContext zahtev)
         {
-            while (true)
-            {
-                HttpListenerContext context;
+            zahtev.Response.StatusCode = 204;
+            zahtev.Response.Close();
 
-                lock (queuelock)
-                {
-                    while (queue.Count == 0)
-                    {
-                        if (shutdown)
-                            return;
-                        Monitor.Wait(queuelock);
-                    }
-                    context = queue.Dequeue();
-                    lock (obradaLock)
-                    {
-                        aktivneNiti++;
-                    }
-                }
-
-                PronadjiCSV(context);
-                lock (obradaLock)
-                {
-                    aktivneNiti--;
-
-                    if (shutdown && aktivneNiti == 0 && queue.Count == 0)
-                    {
-                        Monitor.PulseAll(obradaLock);
-                    }
-                }
-            }
+            return Task.CompletedTask;
         }
-        public void PronadjiCSV(HttpListenerContext context)
+        private static async Task Odgovori(HttpListenerContext zahtev, string imeFajla, byte[] odgovor)
         {
-            var start = System.Diagnostics.Stopwatch.StartNew();
-
-            HttpListenerRequest request = context.Request;
-            HttpListenerResponse response = context.Response;
-
-            Uri uri = request.Url;
-            string csvFajl = uri.AbsolutePath;
-
-            if (csvFajl == "/favicon.ico")
-            {
-                response.StatusCode = 204;
-                response.Close();
-            }
-            else if (!csvFajl.EndsWith(".csv"))
-            {
-                response.StatusCode = 400;
-                using (var writer = new StreamWriter(response.OutputStream))
-                {
-                    writer.Write("URL ne sadrzi CSV fajl");
-                }
-                response.Close();
-            }
-            else
-            {
-                try
-                {
-                    csvFajl = csvFajl.Remove(0, 1);
-                    string imeFajla = csvFajl.Substring(0, csvFajl.Length - 4);
-
-                    byte[] buffer = null;
-
-                    string poruka="";
-
-                    KesInstanca instanca = null;
-                    lock (kesLock)
-                    {
-                        kes.TryGetValue(imeFajla, out instanca);
-                    }
-                    
-                    if (instanca != null && DateTime.Now < instanca.Isticanje)
-                    {
-                        buffer = instanca.Data;
-                        poruka = $"KES HIT ZA {imeFajla}";
-                    }
-                    else
-                    {
-                        lock (genLock)
-                        {
-                            int timeToLive = 500; //u milisekundama
-                            lock (kesLock)
-                            {
-                                kes.TryGetValue(imeFajla , out instanca);
-                            }
-                            if (instanca != null)
-                            {
-                                if (DateTime.Now >= instanca.Isticanje)
-                                {
-                                    buffer = GenerisiXSLXfajl(csvFajl);
-                                    lock (kesLock)
-                                    {
-                                        instanca.Data = buffer;
-                                        instanca.Isticanje = DateTime.Now.AddMilliseconds(timeToLive);
-                                    }
-                                    poruka = $"OBNAVLJANJE KESA ZA {imeFajla}";
-                                }
-                                else
-                                {
-                                    buffer = instanca.Data;
-                                    poruka = $"KES HIT ZA {imeFajla}";
-                                }
-                            }
-                            else
-                            {
-                                buffer = GenerisiXSLXfajl(csvFajl);
-                                lock (kesLock)
-                                {
-                                    kes.Add(imeFajla, new KesInstanca
-                                    {
-                                        Data = buffer,
-                                        Isticanje = DateTime.Now.AddMilliseconds(timeToLive)
-                                    });
-                                    poruka = $"GENERISANJE I UPIS U KES ZA {imeFajla}";
-                                }
-                            }
-                        }
-
-                    }
-
-                    Ispisi(poruka);
-
-                    response.StatusCode = 200;
-                    response.ContentLength64 = buffer.Length;
-                    response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-                    response.AddHeader("Content-Disposition", $"attachment; filename={imeFajla}.xlsx");
-
-                    if (request.HttpMethod == "GET")
-                        response.OutputStream.Write(buffer, 0, buffer.Length);
-                    Ispisi($" DOBIJA {csvFajl} ZA {start.ElapsedMilliseconds} ms ");
-                }
-                catch(FileNotFoundException e)
-                {
-                    response.StatusCode = 404;
-                    Ispisi($"NE POSTOJI FAJL {e.FileName} NA SERVERU");
-
-                    using (var writer = new StreamWriter(response.OutputStream))
-                    {
-                        writer.Write($"Ne postoji fajl {e.FileName} na serveru");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Ispisi($"GRESKA: {ex.Message}");
-                    response.StatusCode = 500;
-                }
-                finally
-                {
-                    response.Close();
-                }
-            }
+            zahtev.Response.StatusCode = 200;
+            zahtev.Response.ContentLength64 = odgovor.Length;
+            zahtev.Response.ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+            imeFajla = imeFajla.Substring(0, imeFajla.Length - 4);
+            zahtev.Response.AddHeader("Content-Disposition", $"attachment; filename={imeFajla}.xlsx");
+            await zahtev.Response.OutputStream.WriteAsync(odgovor, 0, odgovor.Length);
+            zahtev.Response.Close();
         }
-        public byte[] GenerisiXSLXfajl(string imeFajla)
-        {
-            //Thread.Sleep(500);
-            string basePath = AppDomain.CurrentDomain.BaseDirectory;
-            string path = Path.Combine(basePath, "Data");
-            path = Path.Combine(path, imeFajla);
+        //private void GracefulShutdown()
+        //{
+        //    while (true)
+        //    {
+        //        string input = Console.ReadLine();
+        //        if (input?.Trim().ToUpper() == "X")
+        //        {
+        //            Ispis.Ispisi("GRACEFUL SHUTDOWN");
 
-            XSSFWorkbook workbook = new XSSFWorkbook();
-            var sheet = workbook.CreateSheet("Sheet1");
-
-            string[] lines = File.ReadAllLines(path);
-
-            for (int i = 0; i < lines.Length; i++)
-            {
-                var row = sheet.CreateRow(i);
-                var values = lines[i].Split(',');
-                for (int j = 0; j < values.Length; j++)
-                {
-                    row.CreateCell(j).SetCellValue(values[j]);
-                }
-            }
-
-            using (var excelBytes = new MemoryStream())
-            {
-                workbook.Write(excelBytes);
-                return excelBytes.ToArray();
-            }
-        }
-        public void Ispisi(string ispis)
+        //            shutdown = true;
+        //            listener.Stop();
+        //            lock (queuelock)
+        //            {
+        //                Monitor.PulseAll(queuelock);
+        //            }
+        //            lock (obradaLock)
+        //            {
+        //                while (aktivneNiti > 0 || queue.Count > 0)
+        //                {
+        //                    Monitor.Wait(obradaLock);
+        //                }
+        //            }
+        //            break;
+        //        }
+        //    }
+        //}
+        private async Task ServerPreopterecen(HttpListenerContext context)
         {
-            lock (logLock)
-            {
-                Console.WriteLine($"{DateTime.Now:HH:mm:ss.fff} | " +
-                                  $"Thread {Thread.CurrentThread.ManagedThreadId} | " +
-                                  $"{ispis}");
-            }
-        }
-        private void GracefulShutdown()
-        {
-            while (true)
-            {
-                string input = Console.ReadLine();
-                if (input?.Trim().ToUpper() == "X")
-                {
-                    lock(logLock)
-                    {
-                        Console.WriteLine("GRACEFUL SHUTDOWN");
-                    }
-                    shutdown = true;
-                    listener.Stop();
-                    lock (queuelock)
-                    {
-                        Monitor.PulseAll(queuelock);
-                    }
-                    lock (obradaLock)
-                    {
-                        while (aktivneNiti > 0 || queue.Count > 0)
-                        {
-                            Monitor.Wait(obradaLock);
-                        }
-                    }
-                    break;
-                }
-            }
-        }
-        private void ServerPreopterecen(HttpListenerContext context)
-        {
-            Ispisi("SERVER PREOPTERECEN");
+            Ispis.Ispisi("SERVER PREOPTERECEN");
+
             context.Response.StatusCode = 503;
             using (var writer = new StreamWriter(context.Response.OutputStream))
             {
-                writer.Write("Server je preopterecen");
+                await writer.WriteAsync("Server je preopterecen");
+            }
+            context.Response.Close();
+        }
+        private async Task PogresanZahtev(HttpListenerContext context, string poruka)
+        {
+            context.Response.StatusCode = 400;
+            using (var writer = new StreamWriter(context.Response.OutputStream))
+            {
+                await writer.WriteAsync(poruka);
             }
             context.Response.Close();
         }
     }
 }
+
+
+//Task.Run(() =>
+//{
+//    try { return csvConverter.PronadjiCSV(csvFajl); }
+//    catch (FileNotFoundException)
+//    {
+//        PogresanZahtev(zahtev, $"Ne postoji fajl {csvFajl} na serveru.");
+//        return new byte[0];
+//    }
+//})
+//                            .ContinueWith(odgovor => Odgovori(zahtev, csvFajl, odgovor.Result))
+//                            .ContinueWith(_ => broj_aktivnih_niti--);

@@ -9,6 +9,7 @@ namespace ExcelServer.Classes
     internal class KesInstanca
     {
         public byte[] Data { get; set; }
-        public DateTime Isticanje { get; set; }
+        public object locker {get; set;}
+        public DateTime? Isticanje { get; set; }
     }
 }

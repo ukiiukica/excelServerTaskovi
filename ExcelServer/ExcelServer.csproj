@@ -111,6 +111,8 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Classes\csvConverter.cs" />
+    <Compile Include="Classes\Ispis.cs" />
     <Compile Include="Classes\KesInstanca.cs" />
     <Compile Include="Classes\Server.cs" />
     <Compile Include="Program.cs" />
